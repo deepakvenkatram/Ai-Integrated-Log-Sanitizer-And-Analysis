@@ -1,0 +1,37 @@
+name: Deploy Pipeline
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Tests
+        run: |
+          python3 -m venv venv
+          ./venv/bin/pip install pytest flake8 -r rca_bot/requirements.txt pyyaml google-generativeai slack_sdk
+          ./venv/bin/pytest tests/test_redaction.py
+
+      - name: Deploy to Remote Server
+        uses: appleboy/scp-action@master
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "."
+          target: "/opt/log_sanitiser"
+
+      - name: Execute Docker Compose on Server
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /opt/log_sanitiser
+            export GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
+            export SLACK_WEBHOOK_URL=${{ secrets.SLACK_WEBHOOK_URL }}
+            docker compose up -d --build
