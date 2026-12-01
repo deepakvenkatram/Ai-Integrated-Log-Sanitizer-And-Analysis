@@ -1,0 +1,59 @@
+services:
+  log-generator:
+    build: generator
+    container_name: log-generator
+    labels:
+      - "com.example.app=log-generator"
+
+  vector:
+    image: timberio/vector:0.41.0-debian
+    container_name: vector
+    volumes:
+      - ./processor/vector.yaml:/etc/vector/vector.yaml:ro
+      - ./exports:/tmp/vector/exports:rw
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - log-generator
+      - elasticsearch
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+    ports:
+      - "9200:9200"
+
+  stress-agent:
+    image: alpine:latest
+    container_name: stress-agent
+    command: sh -c "apk add --no-cache stress-ng && stress-ng --cpu 2 --vm 1 --vm-bytes 128M --timeout 300s"
+    depends_on:
+      - log-generator
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.0
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+
+  rca-bot:
+    build:
+      context: .
+      dockerfile: rca_bot/Dockerfile
+    container_name: rca-bot
+    restart: unless-stopped
+    volumes:
+      - ./rca_bot:/app/rca_bot
+      - ./exports:/app/exports
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
+    depends_on:
+      - elasticsearch
+

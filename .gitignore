@@ -1,0 +1,19 @@
+# Logs and temporary files
+*.log
+__pycache__/
+*.pyc
+venv/
+.pytest_cache/
+.coverage
+
+# Configuration & Secrets
+.env
+.env.*
+!rca_bot/config.yaml
+
+# Docker artifacts
+*.docker-compose.override.yaml
+
+# OS files
+.DS_Store
+Thumbs.db

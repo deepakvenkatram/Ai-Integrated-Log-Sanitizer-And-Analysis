@@ -1,0 +1,56 @@
+sources:
+  docker_logs:
+    type: docker_logs
+
+transforms:
+  redact_sensitive_data:
+    type: remap
+    inputs:
+      - docker_logs
+    source: |
+      # Coerce message to string explicitly
+      msg = to_string!(.message)
+      
+      # 1. Mask API Keys (AWS and Generic)
+      msg = replace(msg, r'AKIA[A-Z0-9]{16}', "********")
+      msg = replace(msg, r'sk_live_[a-zA-Z0-9]{20}', "sk_live_********")
+      
+      # 2. Mask DB Connection Passwords
+      msg = replace(msg, r'postgresql://.*:(.*)@', "postgresql://.*:********@")
+      
+      # 3. Mask Emails
+      msg = replace(msg, r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', "[EMAIL_REDACTED]")
+      
+      # 4. Mask Session IDs / JWT-like strings (Long hex/alphanumeric)
+      msg = replace(msg, r'Session: [a-f0-9]{32}', "Session: [SESSION_REDACTED]")
+      
+      # 5. Mask Customer/User Names (Pattern based for this simulator)
+      msg = replace(msg, r'User [A-Z][a-z]+ [A-Z][a-z]+', "User [NAME_REDACTED]")
+      msg = replace(msg, r'customer: [a-zA-Z0-9_]+', "customer: [REDACTED]")
+
+      .message = msg
+      # Remove label field to avoid Elasticsearch mapping conflicts
+      del(.label)
+
+sinks:
+  out:
+    type: console
+    inputs:
+      - redact_sensitive_data
+    encoding:
+      codec: json
+
+  elasticsearch:
+    type: elasticsearch
+    inputs:
+      - redact_sensitive_data
+    endpoints:
+      - http://elasticsearch:9200
+
+  redacted_file_export:
+    type: file
+    inputs:
+      - redact_sensitive_data
+    path: "/tmp/vector/exports/redacted_%Y-%m-%d-%H.log"
+    encoding:
+      codec: text

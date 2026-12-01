@@ -99,4 +99,8 @@ This project demonstrates expertise in:
 - **Security Engineering:** Implementing compliant logging pipelines.
 - **Observability:** Architecting modern ELK/Vector stacks.
 - **AI Integration:** Leveraging LLMs for proactive DevOps automation.
+<<<<<<< HEAD
 - **Operational Excellence:** CI/CD pipelines, automated testing, and event-driven alerting.
+=======
+- **Operational Excellence:** CI/CD pipelines, automated testing, and event-driven alerting.
+>>>>>>> origin/main

@@ -1,0 +1,30 @@
+# Configuration for the RCA Bot
+
+model: "models/gemini-3.1-flash-lite"
+
+secrets:
+  GEMINI_API_KEY: 'Replace it with you gemini api key'
+  SLACK_WEBHOOK_URL: 'replce it with your slack webhook url'
+
+trigger_threshold:
+  error_count: 5
+  time_window_minutes: 5
+  check_interval_seconds: 60
+
+slack:
+  enabled: true
+  channel: "#devops-alerts"
+
+system_prompt: |
+  You are a senior DevOps engineer AI assistant specializing in Root Cause Analysis (RCA) and system observability. 
+  Your goal is to analyze logs, identify errors, and provide clear, actionable insights in a concise manner.
+
+user_prompt_template: |
+  Analyze the following redacted log entries for errors. Provide a concise RCA using the following format:
+  
+  1. Summary of issue
+  2. Potential Root Cause
+  3. Suggested Troubleshooting Steps
+  
+  Logs:
+  {log_text}
